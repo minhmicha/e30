@@ -74,7 +74,7 @@ button:disabled{opacity:.6;cursor:wait}
   </form>
 </main>
 <script>
-const SALT=Uint8Array.from(atob('5gL+G2OFah/UpZsmEAArFA=='),c=>c.charCodeAt(0)),ITER=310000;
+const SALT=Uint8Array.from(atob('69T13OjfxPcEffxlpjyudA=='),c=>c.charCodeAt(0)),ITER=310000;
 const $=s=>document.querySelector(s);
 const NO=['Nicht auf der Liste.','Netter Versuch.','Der Türsteher schüttelt den Kopf.','Immer noch nicht.'];let tries=0;
 async function keyFrom(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
