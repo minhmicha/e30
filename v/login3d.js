@@ -73,6 +73,19 @@ if (R) {
   const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffb0c0, size: 0.07, map: dot, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(dust);
 
+  // Licht im Gang hinter der Tuer, geht mit dem Oeffnen an
+  const corrLight = new THREE.PointLight(0xff2a45, 0, 9, 1.6); corrLight.position.set(0, 2.0, -4.5); scene.add(corrLight);
+  // Betonfleck-Textur: senkrechte Laufspuren und Flecken, damit die Fassade nicht wie ein glatter Quader wirkt
+  const stain = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#9a9a9c'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 90; i++) { const x = Math.random() * 512, w = 2 + Math.random() * 14, a = 0.05 + Math.random() * 0.12, y = Math.random() * 300, h = 90 + Math.random() * 360;
+      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.2, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+    for (let i = 0; i < 28; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 20 + Math.random() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,${0.04 + Math.random() * 0.05})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let y = 0; y < 512; y += 64) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, 512, 2); }   // Plattenfugen
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  })();
+
   // Modelle laden
   const ld = new GLTFLoader(), tl = new THREE.TextureLoader();
   const load = (u) => new Promise((res, rej) => ld.load(u, g => res(g.scene), undefined, rej));
@@ -89,10 +102,11 @@ if (R) {
         const n = o.material.name;
         if (n === 'glass_red' || n === 'glass_vio') { o.material.emissive = new THREE.Color(n === 'glass_red' ? 0xff1228 : 0x7a38ff); o.material.emissiveIntensity = 0.1; if (!P.glassMats.includes(o.material)) P.glassMats.push(o.material); }
         if (n === 'door_glow') { P.doorGlowMat = o.material; o.material.emissive = new THREE.Color(0xff1428); o.material.emissiveIntensity = 0; }
+        if (o.name === 'block' || o.name === 'wing_l' || o.name === 'wing_r') { o.material = o.material.clone(); o.material.map = stain; o.material.color.set(o.name === 'block' ? 0x9a9ca2 : 0x808288); o.material.needsUpdate = true; }
         if (n === 'asphalt') { o.material.envMapIntensity = 0.5; o.material.roughness = 0.92; o.material.metalness = 0; }
       }
       if (o.name === 'door_leaf') P.door = o;
-      if (o.name === 'door_glow') o.position.z = 0.22;   // vor die Wandflaeche, sonst unsichtbar
+      if (o.name === 'door_glow') o.visible = false;   // ersetzt durch den Gang hinter der Tuer
     });
     sc.updateMatrixWorld(true);
     { let hd = null; sc.traverse(o => { if (o.name === 'door_handle') hd = o; }); if (hd && P.door) P.door.attach(hd); }   // Griff dreht mit der Tuer
@@ -164,8 +178,9 @@ if (R) {
     lamp.intensity = 2.4 + Math.sin(t * 7.3) * 0.03 + (Math.random() < 0.004 ? -1.2 : 0);
 
     // Tuer
-    if (doorT0 > 0) { doorK = ease(Math.min(1, (now - doorT0) / 900)); }
-    if (P.door) P.door.rotation.y = -doorK * 1.6;
+    if (doorT0 > 0) { doorK = ease(Math.min(1, (now - doorT0) / 1500)); }
+    if (P.door) P.door.rotation.y = -doorK * 1.75;
+    corrLight.intensity = doorK * 3.2;
     if (P.doorGlowMat) P.doorGlowMat.emissiveIntensity = doorK * 1.3;
 
     // Figuren: atmen, Gewicht verlagern, beim Durchlassen zur Seite treten
@@ -192,15 +207,16 @@ if (R) {
     pa.needsUpdate = true;
 
     // Kamera: leichte Parallaxe, nach der Eingabe Fahrt durch die Tuer
-    const zk = zoomT0 > 0 ? easeIO(Math.min(1, (now - zoomT0) / 2300)) : 0;
+    const zt = zoomT0 > 0 ? Math.min(1, (now - zoomT0) / 4300) : 0, zk = zt;
     const px = reduce ? 0 : -mx * 0.45, py = reduce ? 0 : -my * 0.25;
     const ik = reduce ? 1 : (introT0 < 0 ? 0 : ease(Math.min(1, (now - introT0) / 3200)));   // Kamerafahrt zu Beginn
-    tmp.set(CAM.pos.x + px, CAM.pos.y + py + (1 - ik) * 0.35, CAM.pos.z + (1 - ik) * 2.6).lerp(tmp2.set(0, 1.25, 0.2), zk);
+    const a1 = easeIO(Math.min(1, zt / 0.5)), a2 = easeIO(Math.max(0, (zt - 0.42) / 0.58));
+    tmp.set(CAM.pos.x + px * (1 - a1), CAM.pos.y + py * (1 - a1) + (1 - ik) * 0.35, CAM.pos.z + (1 - ik) * 2.6).lerp(tmp2.set(0, 1.5, 1.9), a1).lerp(tmp2.set(0, 1.55, -6.6), a2);
     cam.position.copy(tmp);
-    tmp.set(CAM.look.x, CAM.look.y, CAM.look.z).lerp(tmp2.set(0, 1.15, -4), zk);
+    tmp.set(CAM.look.x, CAM.look.y, CAM.look.z).lerp(tmp2.set(0, 1.5, -3), a1).lerp(tmp2.set(0, 1.45, -9), a2);
     cam.lookAt(tmp);
-    cam.fov = CAM.fov + zk * 8 + (1 - ik) * 5; cam.updateProjectionMatrix();
-    R.toneMappingExposure = 1 + zk * 0.9;
+    cam.fov = CAM.fov + a1 * 4 + (1 - ik) * 5; cam.updateProjectionMatrix();
+    R.toneMappingExposure = 1 + zk * 0.35;
     cone.material.uniforms.o.value = 0.16 + doorK * 0.08;
 
     // Bildschirmposition fuer Blasen und Schilder
