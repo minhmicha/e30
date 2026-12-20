@@ -103,7 +103,7 @@ if (R) {
         if (n === 'glass_red' || n === 'glass_vio') { o.material.emissive = new THREE.Color(n === 'glass_red' ? 0xff1228 : 0x7a38ff); o.material.emissiveIntensity = 0.1; if (!P.glassMats.includes(o.material)) P.glassMats.push(o.material); }
         if (n === 'door_glow') { P.doorGlowMat = o.material; o.material.emissive = new THREE.Color(0xff1428); o.material.emissiveIntensity = 0; }
         const pbr = (pre, rx, ry, tint) => { const mk = (u, srgb) => { const t = tl.load(base + u); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (srgb) t.encoding = THREE.sRGBEncoding; return t; }; const m = o.material.clone(); m.map = mk(pre + '_c.jpg', true); m.normalMap = mk(pre + '_n.jpg', false); m.roughnessMap = mk(pre + '_r.jpg', false); m.roughness = 1; m.metalness = 0; m.color.set(tint); m.normalScale.set(1, 1); o.material = m; };
-        if (o.name === 'block') pbr('beton', 9, 3.6, 0x9a9ca2); else if (o.name === 'wing_l' || o.name === 'wing_r') pbr('beton', 6, 2.4, 0x6a6c72); else if (o.name === 'ground') pbr('asphalt', 70, 40, 0x55555a);
+        if (o.name === 'block') pbr('beton', 3.6, 9, 0x9a9ca2); else if (o.name === 'wing_l' || o.name === 'wing_r') pbr('beton', 2.4, 6, 0x6a6c72); else if (o.name === 'ground') pbr('asphalt', 70, 40, 0x55555a);
         if (n === 'asphalt') { o.material.envMapIntensity = 0.5; o.material.metalness = 0; }
       }
       if (o.name === 'door_leaf') P.door = o;
