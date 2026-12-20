@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gästeliste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07050a;--ink:#f6eef2;--soft:#a8959f;--pink:#ff3d8b;--vio:#9d4dff;--red:#ff2a3d}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+/* Laser und Nebel */
+.fog{position:fixed;inset:-20%;background:radial-gradient(40% 35% at 25% 70%,rgba(255,42,61,.22),transparent 70%),radial-gradient(45% 40% at 78% 30%,rgba(157,77,255,.25),transparent 70%);filter:blur(30px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) scale(1.08)}}
+.lasers{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lasers i{position:absolute;left:50%;top:-10%;width:2px;height:140%;background:linear-gradient(transparent,rgba(255,61,139,.75),transparent);transform-origin:50% 0;filter:drop-shadow(0 0 6px var(--pink));opacity:.55;animation:sweep 6s ease-in-out infinite alternate}
+.lasers i:nth-child(2){background:linear-gradient(transparent,rgba(157,77,255,.8),transparent);filter:drop-shadow(0 0 6px var(--vio));animation-duration:7.5s;animation-delay:-2s}
+.lasers i:nth-child(3){animation-duration:9s;animation-delay:-5s;opacity:.35}
+.lasers i:nth-child(4){background:linear-gradient(transparent,rgba(157,77,255,.8),transparent);animation-duration:5.2s;animation-delay:-1s;opacity:.4}
+@keyframes sweep{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Tür */
+.door{position:relative;width:min(440px,calc(100vw - 32px));padding:34px 30px 30px;border:1px solid rgba(255,255,255,.1);border-radius:22px;background:rgba(14,9,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.door::before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:linear-gradient(135deg,rgba(255,61,139,.6),transparent 40%,transparent 60%,rgba(157,77,255,.6));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.top{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.live{color:var(--pink)}.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pink);margin-right:7px;box-shadow:0 0 10px var(--pink);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+h1{font:400 clamp(64px,17vw,104px)/.86 Anton,Impact,sans-serif;text-transform:uppercase;margin:26px 0 6px;letter-spacing:.01em;position:relative}
+h1 span{display:block}
+h1 .n{color:transparent;-webkit-text-stroke:1.5px var(--ink)}
+h1::after{content:attr(data-t);position:absolute;inset:0;color:var(--pink);mix-blend-mode:screen;clip-path:inset(0 0 100% 0);animation:glitch 4.5s infinite}
+@keyframes glitch{0%,92%,100%{clip-path:inset(0 0 100% 0);transform:none}93%{clip-path:inset(20% 0 55% 0);transform:translate(-4px)}95%{clip-path:inset(60% 0 12% 0);transform:translate(5px)}97%{clip-path:inset(40% 0 35% 0);transform:translate(-2px)}}
+.sub{color:var(--soft);font-weight:700;margin:0 0 26px}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.field{display:flex;gap:10px}
+input{flex:1;min-width:0;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);color:var(--ink);font:700 17px Manrope,sans-serif;padding:0 16px;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,61,139,.18)}
+button{height:54px;border:0;border-radius:14px;padding:0 22px;background:var(--ink);color:var(--bg);font:800 16px Manrope,sans-serif;cursor:pointer;transition:transform .15s,background .2s}
+button:hover{background:var(--pink);color:#fff}button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:wait}
+.msg{min-height:24px;margin-top:12px;font-weight:800;font-size:14px;color:var(--soft)}
+.msg.no{color:var(--red)}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.bar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden;opacity:0;transition:opacity .3s}
+.bar.on{opacity:1}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--vio));box-shadow:0 0 12px var(--pink);transition:width .2s}
+/* UV-Stempel */
+.stamp{position:absolute;right:22px;top:92px;font:400 30px/1 Anton,sans-serif;text-transform:uppercase;color:#e7d2ff;border:3px solid #c9a6ff;border-radius:10px;padding:6px 12px;transform:rotate(-12deg) scale(2.4);opacity:0;text-shadow:0 0 8px #b57bff,0 0 22px #9d4dff;box-shadow:0 0 18px rgba(157,77,255,.6),inset 0 0 12px rgba(157,77,255,.4);pointer-events:none}
+.stamp.on{animation:stamp .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes stamp{to{transform:rotate(-12deg) scale(1);opacity:1}}
+.foot{margin-top:22px;font-size:12px;color:#6f6068;font-weight:700}
+.out{transition:opacity .6s,transform .6s}.out.go{opacity:0;transform:scale(1.06)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="fog"></div>
+<div class="lasers"><i></i><i></i><i></i><i></i></div>
+<div class="grain"></div>
+<main class="out" id="out">
+  <form class="door" id="f" autocomplete="off">
+    <div class="top"><span class="live">Heute Nacht</span><span>Gästeliste</span></div>
+    <h1 data-t="Elaine 30"><span>Elaine</span><span class="n">30</span></h1>
+    <p class="sub">Nur mit Passwort. Der Türsteher kennt keine Ausnahmen.</p>
+    <label for="pw">Passwort</label>
+    <div class="field"><input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required><button id="go">Rein</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="bar" id="bar"><i id="bari"></i></div>
+    <div class="stamp" id="stamp">Einlass</div>
+    <div class="foot">Ton an. Am besten mit Kopfhörern.</div>
+  </form>
+</main>
+<script>
+const SALT=Uint8Array.from(atob('4LAADWgJKg07VQHwGjG+nQ=='),c=>c.charCodeAt(0)),ITER=310000;
+const $=s=>document.querySelector(s);
+const NO=['Nicht auf der Liste.','Netter Versuch.','Der Türsteher schüttelt den Kopf.','Immer noch nicht.'];let tries=0;
+async function keyFrom(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt'])}
+async function dec(k,buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12))}
+const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()});
+$('#f').onsubmit=async e=>{e.preventDefault();const pw=$('#pw').value;if(!pw)return;
+ // Audio im Klick freischalten, damit die Party gleich mit Ton startet
+ try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!window.__AC){window.__AC=new C();window.__AC.resume()}}catch(_){}
+ $('#go').disabled=true;$('#msg').className='msg';$('#msg').textContent='Türsteher prüft …';
+ let k,site;
+ try{k=await keyFrom(pw);site=JSON.parse(new TextDecoder().decode(await dec(k,await get('d/s.bin'))))}
+ catch(err){$('#go').disabled=false;$('#msg').className='msg no';$('#msg').textContent=String(err).includes('Failed to fetch')?'Keine Verbindung. Nochmal versuchen.':NO[Math.min(tries++,NO.length-1)];
+  $('#f').classList.remove('shake');void $('#f').offsetWidth;$('#f').classList.add('shake');$('#pw').select();return}
+ $('#stamp').classList.add('on');if(navigator.vibrate)navigator.vibrate(60);
+ $('#msg').textContent='Du stehst drauf. Einlass …';$('#bar').classList.add('on');
+ const items=Object.entries(site.man),total=items.reduce((a,[,v])=>a+v[2],0);let done=0;window.__A={};
+ try{await Promise.all(items.map(async([name,[id,mime,size]])=>{const b=await dec(k,await get('d/'+id+'.bin'));window.__A[name]=URL.createObjectURL(new Blob([b],{type:mime}));done+=size;$('#bari').style.width=(done/total*100)+'%'}))}
+ catch(err){$('#msg').className='msg no';$('#msg').textContent='Laden hat nicht geklappt. Seite neu laden.';return}
+ $('#out').classList.add('go');
+ setTimeout(()=>{window.__AUTO=true;document.open();document.write(site.html);document.close()},650)};
+$('#pw').focus();
+</script>
+</body>
+</html>
