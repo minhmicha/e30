@@ -62,7 +62,7 @@ button:disabled{opacity:.6;cursor:wait}
 <div class="grain"></div>
 <main class="out" id="out">
   <form class="door" id="f" autocomplete="off">
-    <div class="top"><span class="live">Heute Nacht</span><span>Gästeliste</span></div>
+    <div class="top"><span class="live">Private Party</span><span>Gästeliste</span></div>
     <h1 data-t="Elaine 30"><span>Elaine</span><span class="n">30</span></h1>
     <p class="sub">Nur mit Passwort. Der Türsteher kennt keine Ausnahmen.</p>
     <label for="pw">Passwort</label>
@@ -74,7 +74,7 @@ button:disabled{opacity:.6;cursor:wait}
   </form>
 </main>
 <script>
-const SALT=Uint8Array.from(atob('69T13OjfxPcEffxlpjyudA=='),c=>c.charCodeAt(0)),ITER=310000;
+const SALT=Uint8Array.from(atob('wt9v7szVn2Cxx9oySIsG3w=='),c=>c.charCodeAt(0)),ITER=310000;
 const $=s=>document.querySelector(s);
 const NO=['Nicht auf der Liste.','Netter Versuch.','Der Türsteher schüttelt den Kopf.','Immer noch nicht.'];let tries=0;
 async function keyFrom(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
