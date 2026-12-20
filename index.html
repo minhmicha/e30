@@ -15,6 +15,9 @@
 html,body{height:100%;margin:0;background:#06070a}
 body{color:var(--ink);font:15px/1.4 'Inter Tight',system-ui,sans-serif;overflow:hidden}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#07080c}
+#ld{position:fixed;left:0;right:0;bottom:14vh;text-align:center;z-index:3;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.34em;text-transform:uppercase;color:var(--soft);animation:ldp 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes ldp{50%{opacity:.3}}
+body.gl-ready #ld,body.nogl #ld{display:none}
 .grain{position:fixed;inset:-10%;pointer-events:none;opacity:.13;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr .6s steps(3) infinite}
 @keyframes gr{33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 60%,transparent 45%,rgba(0,0,0,.78))}
@@ -64,13 +67,14 @@ body.pass .tag{opacity:0}
 #a-alex .bub{left:-18px}#a-alex .bub::after{left:22px}
 #a-micha .bub{right:-18px;text-align:right}#a-micha .bub::after{right:22px;clip-path:polygon(0 0,100% 0,100% 100%)}
 .bub.no{background:#d81e2c;color:#fff}.bub.no::after{background:#d81e2c}
-@media(max-width:700px){.door-ui{margin-top:-20vh}}
+@media(max-width:700px){.door-ui{margin-top:-34vh}.say{min-height:50px;margin-bottom:10px}}
 @media(max-width:600px){.top{font-size:10px}.code i{width:40px;height:54px}.sticker{width:70px;height:70px;font-size:9px;top:16%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<div id="ld">Lädt</div>
 <div id="redout"></div>
 <div class="grain"></div><div class="vig"></div>
 <div class="anc hd" id="a-alex"><div class="bub" id="s-alex"></div></div><div class="anc hd" id="a-micha"><div class="bub" id="s-micha"></div></div>
@@ -88,7 +92,7 @@ body.pass .tag{opacity:0}
 </div>
 <script type="module" src="./v/login3d.js"></script>
 <script>
-const SALT=Uint8Array.from(atob('+mwEp6nekTGpwOCH7QubQA=='),c=>c.charCodeAt(0)),ITER=310000,LEN=5;
+const SALT=Uint8Array.from(atob('6rAyK528vw1NmPHyYIMjdQ=='),c=>c.charCodeAt(0)),ITER=310000,LEN=5;
 const $=s=>document.querySelector(s);
 let AC,bass=null;function ac(){try{const C=window.AudioContext||window.webkitAudioContext;if(!AC&&C){AC=new C();window.__AC=AC}AC&&AC.resume()}catch(_){}return AC}
 function pulse(){window.S3D&&S3D.pulse()}
@@ -98,7 +102,8 @@ function startBass(){const c=ac();if(!c||bass)return;clearInterval(idle);const l
   setTimeout(pulse,Math.max(0,(t-c.currentTime)*1000));t+=b}bass.tm=setTimeout(sched,120)})()}
 const inp=$('#inp'),code=$('#code');code.insertAdjacentHTML('afterbegin','<i></i>'.repeat(LEN));
 function render(){const v=inp.value;[...code.querySelectorAll('i')].forEach((el,i)=>{el.textContent=v[i]?'•':'';el.className=v[i]?'on':(i===v.length?'cur':'')})}
-inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,LEN);code.classList.remove('no');startBass();render();if(inp.value.length===LEN)setTimeout(submit,200)});
+function tick(){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='triangle';o.frequency.value=1500;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)}
+inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,LEN);code.classList.remove('no');startBass();render();window.S3D&&S3D.type(inp.value.length);if(inp.value.length)tick();if(inp.value.length===LEN)setTimeout(submit,200)});
 addEventListener('keydown',e=>{if(document.activeElement!==inp&&/^[0-9]$/.test(e.key))inp.focus()});
 addEventListener('pointerdown',()=>startBass(),{once:true});
 setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(_){}},400);render();
@@ -107,7 +112,7 @@ const NO=[['micha','Nein.'],['alex','Netter Versuch.'],['micha','Nächstes Mal.'
 /* Sprüche der Türsteher */
 const LINES={alex:['Du siehst nicht fotzig genug aus.','Sorry, so kommst du nicht rein.','Bist du allein hier?','Erst der Code. Dann reden wir.'],micha:['Wie viel kostet dein Outfit?','Wir kennen uns, oder?','Heute nur mit Code.','Schuhe sind okay. Mal sehen.']};
 let li={alex:0,micha:0},turn='micha',talkT;
-function talk(who,text,no){const o=$('#s-'+(who==='alex'?'micha':'alex'));if(!no)o.classList.remove('on');const b=$('#s-'+who);b.classList.remove('on');setTimeout(()=>{b.textContent=text;b.classList.toggle('no',!!no);b.classList.add('on')},150);clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),3400)}
+function talk(who,text,no){window.S3D&&S3D.talk(who,no);const o=$('#s-'+(who==='alex'?'micha':'alex'));if(!no)o.classList.remove('on');const b=$('#s-'+who);b.classList.remove('on');setTimeout(()=>{b.textContent=text;b.classList.toggle('no',!!no);b.classList.add('on')},150);clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),3400)}
 function idleTalk(){if(busy||document.body.classList.contains('pass'))return;talk(turn,LINES[turn][li[turn]++%LINES[turn].length]);turn=turn==='micha'?'alex':'micha'}
 setTimeout(idleTalk,1200);talkT=setInterval(idleTalk,3800);
 
@@ -119,7 +124,7 @@ async function submit(){if(busy)return;busy=true;ac();say('…','');
  let k,site;
  try{k=await keyFrom(inp.value);site=JSON.parse(new TextDecoder().decode(await dec(k,await get('d/s.bin'))))}
  catch(err){const net=String(err).includes('net')||String(err).includes('etch');if(net){say('Kein Netz.','Nochmal versuchen.')}else{const [w,t]=NO[Math.min(tries++,NO.length-1)];say('Code.','');talk(w,t,true)}code.classList.add('no');code.classList.remove('shake');void code.offsetWidth;code.classList.add('shake');if(navigator.vibrate)navigator.vibrate(60);
-  setTimeout(()=>{busy=false;inp.value='';code.classList.remove('no');render();inp.focus()},900);return}
+  setTimeout(()=>{busy=false;inp.value='';code.classList.remove('no');render();window.S3D&&S3D.type(0);inp.focus()},900);return}
  inp.blur();clearInterval(talkT);say('Rein.','');talk('micha','Okay.');setTimeout(()=>talk('alex','Rein mit dir. Happy Birthday.'),500);
  setTimeout(()=>{document.body.classList.add('pass');window.S3D&&S3D.pass()},1500);
  setTimeout(()=>$('#sticker').classList.add('on'),500);

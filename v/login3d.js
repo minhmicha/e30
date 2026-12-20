@@ -40,7 +40,7 @@ if (R) {
   };
   const red = spot(0xff1d33, 5.5, -6.5, 3.6, 3.6, -1.6, 1.4, 5.4);
   const vio = spot(0x8f45ff, 5.0, 6.5, 3.6, 3.6, 1.6, 1.4, 5.4);
-  const key = spot(0xcfdcff, 2.4, 0, 2.6, 9.4, 0, 1.9, 5.4); key.angle = 0.34; key.penumbra = 0.9;          // schwaches Frontlicht, damit die Gesichter lesbar bleiben
+  const key = spot(0xcfdcff, 1.5, 0, 2.6, 9.4, 0, 1.9, 5.4); key.angle = 0.34; key.penumbra = 0.9;          // schwaches Frontlicht, damit die Gesichter lesbar bleiben
   const rimL = spot(0xff1d33, 4.2, -2.6, 2.8, 2.6, -2.1, 1.7, 5.4);    // Gegenlicht auf die Figuren
   const rimR = spot(0x8f45ff, 4.2, 2.6, 2.8, 2.6, 2.1, 1.7, 5.4);
 
@@ -90,7 +90,7 @@ if (R) {
         const n = o.material.name;
         if (n === 'glass_red' || n === 'glass_vio') { o.material.emissive = new THREE.Color(n === 'glass_red' ? 0xff1228 : 0x7a38ff); o.material.emissiveIntensity = 0.1; if (!P.glassMats.includes(o.material)) P.glassMats.push(o.material); }
         if (n === 'door_glow') { P.doorGlowMat = o.material; o.material.emissive = new THREE.Color(0xff1428); o.material.emissiveIntensity = 0; }
-        if (n === 'asphalt') { o.material.envMapIntensity = 1.4; }
+        if (n === 'asphalt') { o.material.envMapIntensity = 0.5; o.material.roughness = 0.92; o.material.metalness = 0; }
       }
       if (o.name === 'door_leaf') P.door = o;
       if (o.name === 'door_glow') o.position.z = 0.22;   // vor die Wandflaeche, sonst unsichtbar
@@ -105,19 +105,20 @@ if (R) {
       let head = null; g.traverse(o => { if (o.name === 'head') head = o; });
       P.bouncers[who] = { grp, side, head, x0: 0, out: 0, tw: Math.random() * 6 };
     });
-    P.ready = true; layout(); document.body.classList.add('gl-ready');
-  }).catch(e => console.warn('3D-Szene nicht geladen', e));
+    P.ready = true; layout(); introT0 = performance.now(); document.body.classList.add('gl-ready');
+  }).catch(e => { console.warn('3D-Szene nicht geladen', e); document.body.classList.add('nogl'); });
 
   // Layout: Hoch- und Querformat
   const CAM = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 3.4, 0), fov: 46 };
   function layout() {
     const w = innerWidth, h = innerHeight, a = w / h;
     R.setSize(w, h, false); cam.aspect = a;
-    if (a >= 1) { CAM.fov = 46; CAM.pos.set(0, 1.55, 9.7); CAM.look.set(0, 3.2, 0); }
-    else { CAM.fov = 60; CAM.pos.set(0, 1.9, 11.2); CAM.look.set(0, 2.7, 0); }
+    const ZB = a >= 1 ? 6.5 : 7.0; P.zb = ZB;   // Standort der Tuersteher: naeher an der Kamera, damit Gesichter lesbar sind
+    if (a >= 1) { CAM.fov = 44; CAM.pos.set(0, 1.45, 9.8); CAM.look.set(0, 2.9, 0); }
+    else { CAM.fov = 58; CAM.pos.set(0, 1.5, 11.0); CAM.look.set(0, 2.4, 0); }
     cam.fov = CAM.fov; cam.updateProjectionMatrix();
-    const d = CAM.pos.z - 5.4, hw = Math.tan(THREE.MathUtils.degToRad(CAM.fov / 2)) * d * a;
-    const x = Math.min(2.15, hw * 0.68), s = THREE.MathUtils.clamp(x / 1.3, 0.78, 1.0);
+    const d = CAM.pos.z - ZB, hw = Math.tan(THREE.MathUtils.degToRad(CAM.fov / 2)) * d * a;
+    const x = Math.min(2.15, hw * 0.66), s = THREE.MathUtils.clamp(x / 1.15, a >= 1 ? 0.85 : 0.72, 1.18);
     for (const k in P.bouncers) { const b = P.bouncers[k]; b.x0 = b.side * x; b.grp.scale.setScalar(s); b.s = s; }
   }
   addEventListener('resize', layout);
@@ -126,10 +127,12 @@ if (R) {
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
 
   // Steuerung durch die Seite
-  let pulseV = 0, doorK = 0, doorT0 = -1, zoomT0 = -1, passT0 = -1;
+  let pulseV = 0, doorK = 0, doorT0 = -1, zoomT0 = -1, passT0 = -1, introT0 = -1;
   const ease = k => 1 - Math.pow(1 - k, 3), easeIO = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   window.S3D = {
     P, pulse() { pulseV = 1; },
+    talk(who, no) { const b = P.bouncers[who]; if (b) b.tk = { t0: performance.now(), no: !!no }; },
+    type(n) { P.typeN = n; },
     stop() { alive = false; cancelAnimationFrame(rafId); try { R.dispose(); R.forceContextLoss(); } catch (e) {} },
     pass() { passT0 = performance.now(); },
     openDoor() { doorT0 = performance.now(); },
@@ -170,10 +173,19 @@ if (R) {
     const pk = passT0 > 0 ? easeIO(Math.min(1, (now - passT0) / 1100)) : 0;
     for (const k in P.bouncers) {
       const b = P.bouncers[k], s = b.s || 1;
-      b.grp.position.set(b.x0 * (1 + pk * 0.42), 0, 5.4 - pk * 0.9);
-      b.grp.rotation.y = -b.side * (0.2 + pk * 0.5) + Math.sin(t * 0.5 + b.tw) * 0.025;
-      b.grp.children[0].scale.set(1, 1 + Math.sin(t * 1.5 + b.tw) * 0.004, 1);
+      b.ty = (b.ty || 0) + ((Math.min(5, P.typeN || 0) / 5) - (b.ty || 0)) * 0.06;   // beim Tippen zuwenden und naeher kommen
+      let shake = 0, nod = 0, talkY = 0;
+      if (b.tk) {
+        const e = (now - b.tk.t0) / 1000, env = Math.exp(-e * (b.tk.no ? 3.2 : 1.2));
+        if (e > 3) b.tk = null;
+        else if (b.tk.no) shake = Math.sin(e * 16) * 0.16 * env;
+        else { nod = Math.sin(e * 5.5) * 0.03 * env; talkY = Math.sin(e * 17) * 0.004 * env; }
+      }
+      b.grp.position.set(b.x0 * (1 + pk * 0.42), 0, (P.zb || 5.4) - pk * 0.9 + b.ty * 0.3);
+      b.grp.rotation.y = -b.side * ((0.2 * (1 - 0.55 * b.ty)) + pk * 0.5) + Math.sin(t * 0.5 + b.tw) * 0.025 + shake;
+      b.grp.children[0].scale.set(1, 1 + Math.sin(t * 1.5 + b.tw) * 0.004 + talkY, 1);
       b.grp.children[0].rotation.z = Math.sin(t * 0.7 + b.tw) * 0.006;
+      b.grp.children[0].rotation.x = nod;
     }
     // Staub treibt langsam nach oben
     const pa = dg.attributes.position;
@@ -183,11 +195,12 @@ if (R) {
     // Kamera: leichte Parallaxe, nach der Eingabe Fahrt durch die Tuer
     const zk = zoomT0 > 0 ? easeIO(Math.min(1, (now - zoomT0) / 2300)) : 0;
     const px = reduce ? 0 : -mx * 0.45, py = reduce ? 0 : -my * 0.25;
-    tmp.set(CAM.pos.x + px, CAM.pos.y + py, CAM.pos.z).lerp(tmp2.set(0, 1.25, 0.2), zk);
+    const ik = reduce ? 1 : (introT0 < 0 ? 0 : ease(Math.min(1, (now - introT0) / 3200)));   // Kamerafahrt zu Beginn
+    tmp.set(CAM.pos.x + px, CAM.pos.y + py + (1 - ik) * 0.35, CAM.pos.z + (1 - ik) * 2.6).lerp(tmp2.set(0, 1.25, 0.2), zk);
     cam.position.copy(tmp);
     tmp.set(CAM.look.x, CAM.look.y, CAM.look.z).lerp(tmp2.set(0, 1.15, -4), zk);
     cam.lookAt(tmp);
-    cam.fov = CAM.fov + zk * 8; cam.updateProjectionMatrix();
+    cam.fov = CAM.fov + zk * 8 + (1 - ik) * 5; cam.updateProjectionMatrix();
     R.toneMappingExposure = 1 + zk * 0.9;
     cone.material.uniforms.o.value = 0.16 + doorK * 0.08;
 
@@ -201,4 +214,4 @@ if (R) {
     R.render(scene, cam);
   }
   layout(); frame();
-}
+} else { document.body.classList.add('nogl'); }
