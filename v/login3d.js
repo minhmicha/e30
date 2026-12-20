@@ -33,14 +33,14 @@ if (R) {
 
   // Licht
   scene.add(new THREE.HemisphereLight(0x232a40, 0x040406, 0.28));
-  const lamp = new THREE.PointLight(0xdfe9ff, 1.5, 11, 1.8); lamp.position.set(0, 1.9, 1.1); scene.add(lamp);
+  const lamp = new THREE.PointLight(0xdfe9ff, 2.4, 11, 1.8); lamp.position.set(0, 1.9, 1.1); scene.add(lamp);
   const spot = (color, i, x, y, z, tx, ty, tz) => {
     const s = new THREE.SpotLight(color, i, 26, 0.75, 0.7, 1.4);
     s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target); return s;
   };
   const red = spot(0xff1d33, 5.5, -6.5, 3.6, 3.6, -1.6, 1.4, 5.4);
   const vio = spot(0x8f45ff, 5.0, 6.5, 3.6, 3.6, 1.6, 1.4, 5.4);
-  const key = spot(0xcfdcff, 1.5, 0, 2.6, 9.4, 0, 1.9, 5.4); key.angle = 0.34; key.penumbra = 0.9;          // schwaches Frontlicht, damit die Gesichter lesbar bleiben
+  const key = spot(0xcfdcff, 2.6, -2.6, 3.6, 9.0, 0, 1.8, 5.8); key.angle = 0.34; key.penumbra = 0.9;          // schwaches Frontlicht, damit die Gesichter lesbar bleiben
   const rimL = spot(0xff1d33, 4.2, -2.6, 2.8, 2.6, -2.1, 1.7, 5.4);    // Gegenlicht auf die Figuren
   const rimR = spot(0x8f45ff, 4.2, 2.6, 2.8, 2.6, 2.1, 1.7, 5.4);
 
@@ -74,7 +74,7 @@ if (R) {
   scene.add(dust);
 
   // Modelle laden
-  const ld = new GLTFLoader();
+  const ld = new GLTFLoader(), tl = new THREE.TextureLoader();
   const load = (u) => new Promise((res, rej) => ld.load(u, g => res(g.scene), undefined, rej));
   const P = {
     glassMats: [], door: null, doorGlow: null, doorGlowMat: null, chimneyLight: null,
@@ -82,8 +82,7 @@ if (R) {
   };
   const base = new URL('.', import.meta.url).href;
 
-  const OLD = new URLSearchParams(location.search).has('old');   // ?old: die selbstgebauten Figuren statt der Mantelmodelle
-  Promise.all([load(base + 'login_scene.glb'), load(base + (OLD ? 'bouncer_alex.glb' : 'man_alex.glb')), load(base + (OLD ? 'bouncer_micha.glb' : 'man_micha.glb'))]).then(([sc, ba, bm]) => {
+  Promise.all([load(base + 'login_scene.glb'), load(base + 'man_alex.glb'), load(base + 'man_micha.glb')]).then(([sc, ba, bm]) => {
     sc.traverse(o => {
       if (o.isMesh) {
         o.material.envMapIntensity = 0.6;
@@ -100,7 +99,7 @@ if (R) {
     scene.add(sc);
     [['alex', ba, -1], ['micha', bm, 1]].forEach(([who, g, side]) => {
       const grp = new THREE.Group(); grp.add(g); grp.add(blob());
-      g.traverse(o => { if (o.isMesh) { o.material.envMapIntensity = 0.5; if (o.material.name === 'Material_0') o.material.color.setScalar(who === 'micha' ? 0.4 : 0.75); if (o.material.name.startsWith('skin')) { const m = o.material; m.roughness = 0.8; m.envMapIntensity = 0.1; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.42; } } });
+      g.traverse(o => { if (o.isMesh) { o.material.envMapIntensity = 0.5; if (o.material.name === 'Material_0') o.material.color.setScalar(who === 'micha' ? 0.4 : 0.75); if (o.material.name.startsWith('skin')) { const m = o.material; m.roughness = 0.62; m.envMapIntensity = 0.2; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.24; const nt = tl.load(base + 'face_' + who + '_n.png'); nt.flipY = false; m.normalMap = nt; m.normalScale.set(0.45, 0.45); } } });
       scene.add(grp);
       let head = null; g.traverse(o => { if (o.name === 'head') head = o; });
       P.bouncers[who] = { grp, side, head, x0: 0, out: 0, tw: Math.random() * 6 };
@@ -162,7 +161,7 @@ if (R) {
     const t = clock.getElapsedTime(), now = performance.now();
     pulseV *= 0.9;
     P.glassMats.forEach((m, i) => { m.emissiveIntensity = 0.1 + pulseV * 0.85 + (i % 2) * 0.02; });
-    lamp.intensity = 1.5 + Math.sin(t * 7.3) * 0.03 + (Math.random() < 0.004 ? -1.2 : 0);
+    lamp.intensity = 2.4 + Math.sin(t * 7.3) * 0.03 + (Math.random() < 0.004 ? -1.2 : 0);
 
     // Tuer
     if (doorT0 > 0) { doorK = ease(Math.min(1, (now - doorT0) / 900)); }
@@ -182,7 +181,7 @@ if (R) {
         else { nod = Math.sin(e * 5.5) * 0.03 * env; talkY = Math.sin(e * 17) * 0.004 * env; }
       }
       b.grp.position.set(b.x0 * (1 + pk * 0.42), 0, (P.zb || 5.4) - pk * 0.9 + b.ty * 0.3);
-      b.grp.rotation.y = -b.side * ((0.2 * (1 - 0.55 * b.ty)) + pk * 0.5) + Math.sin(t * 0.5 + b.tw) * 0.025 + shake;
+      b.grp.rotation.y = -b.side * ((0.2 * (1 - 0.55 * b.ty)) + pk * 0.5) + Math.sin(t * 0.5 + b.tw) * 0.025 + shake + (reduce ? 0 : mx * 0.4);
       b.grp.children[0].scale.set(1, 1 + Math.sin(t * 1.5 + b.tw) * 0.004 + talkY, 1);
       b.grp.children[0].rotation.z = Math.sin(t * 0.7 + b.tw) * 0.006;
       b.grp.children[0].rotation.x = nod;
