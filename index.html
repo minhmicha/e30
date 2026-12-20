@@ -22,6 +22,8 @@ body.gl-ready #ld,body.nogl #ld{display:none}
 @keyframes gr{33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 60%,transparent 45%,rgba(0,0,0,.78))}
 #redout{position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 60% at 50% 55%,#5a0d14,#120305 70%);opacity:0;transition:opacity .9s 3.9s}
+#walk{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none;background:#000}
+body.walk #walk{opacity:1}
 body.in #redout{opacity:1}
 body.in .door-ui,body.in .say,body.in .foot{opacity:0;transition:opacity .7s}
 .hud{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(22px,env(safe-area-inset-top)) clamp(20px,4vw,48px) max(22px,env(safe-area-inset-bottom));pointer-events:none;transition:opacity .6s}
@@ -76,6 +78,7 @@ body.pass .tag{opacity:0}
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="ld">Lädt</div>
+<video id="walk" src="v/walk.mp4" muted playsinline preload="auto"></video>
 <div id="redout"></div>
 <div class="grain"></div><div class="vig"></div>
 <div class="anc hd" id="a-alex"><div class="bub" id="s-alex"></div></div><div class="anc hd" id="a-micha"><div class="bub" id="s-micha"></div></div>
@@ -93,7 +96,7 @@ body.pass .tag{opacity:0}
 </div>
 <script type="module" src="./v/login3d.js"></script>
 <script>
-const SALT=Uint8Array.from(atob('7PnqZw+Qwv8GXGa4TbfCDQ=='),c=>c.charCodeAt(0)),ITER=310000,LEN=5;
+const SALT=Uint8Array.from(atob('haT11vdKBxnfYRA3/EiEcg=='),c=>c.charCodeAt(0)),ITER=310000,LEN=5;
 const $=s=>document.querySelector(s);
 let AC,bass=null;function ac(){try{const C=window.AudioContext||window.webkitAudioContext;if(!AC&&C){AC=new C();window.__AC=AC}AC&&AC.resume()}catch(_){}return AC}
 function pulse(){window.S3D&&S3D.pulse()}
@@ -137,6 +140,7 @@ async function submit(){if(busy)return;busy=true;ac();say('…','');
  window.S3D&&S3D.openDoor();
  if(bass){const t=AC.currentTime;bass.lp.frequency.setValueAtTime(140,t);bass.lp.frequency.exponentialRampToValueAtTime(5000,t+1.8);bass.g.gain.setValueAtTime(.55,t+1.6);bass.g.gain.linearRampToValueAtTime(0,t+2.4)}
  setTimeout(()=>{window.S3D&&S3D.zoom();document.body.classList.add('in')},700);
+ setTimeout(()=>{const w=$('#walk');if(w&&w.readyState>=3){w.currentTime=0;w.play().then(()=>document.body.classList.add('walk')).catch(()=>{})}},3100);
  setTimeout(()=>{if(bass)clearTimeout(bass.tm);window.__AUTO=true;window.S3D&&S3D.stop();document.open();document.write(site.html);document.close()},5600)}
 </script>
 </body>

@@ -102,7 +102,7 @@ if (R) {
         const n = o.material.name;
         if (n === 'glass_red' || n === 'glass_vio') { o.material.emissive = new THREE.Color(n === 'glass_red' ? 0xff1228 : 0x7a38ff); o.material.emissiveIntensity = 0.1; if (!P.glassMats.includes(o.material)) P.glassMats.push(o.material); }
         if (n === 'door_glow') { P.doorGlowMat = o.material; o.material.emissive = new THREE.Color(0xff1428); o.material.emissiveIntensity = 0; }
-        if (o.name === 'block' || o.name === 'wing_l' || o.name === 'wing_r') { o.material = o.material.clone(); o.material.map = stain; o.material.color.set(o.name === 'block' ? 0x9a9ca2 : 0x808288); o.material.needsUpdate = true; }
+        if (o.name === 'block' || o.name === 'wing_l' || o.name === 'wing_r') { o.material = o.material.clone(); o.material.map = stain; o.material.color.set(o.name === 'block' ? 0x9a9ca2 : 0x808288); o.material.roughness = 0.92; o.material.needsUpdate = true; }
         if (n === 'asphalt') { o.material.envMapIntensity = 0.5; o.material.roughness = 0.92; o.material.metalness = 0; }
       }
       if (o.name === 'door_leaf') P.door = o;
@@ -113,7 +113,7 @@ if (R) {
     scene.add(sc);
     [['alex', ba, -1], ['micha', bm, 1]].forEach(([who, g, side]) => {
       const grp = new THREE.Group(); grp.add(g); grp.add(blob());
-      g.traverse(o => { if (o.isMesh) { o.material.envMapIntensity = 0.5; if (o.material.name === 'Material_0') o.material.color.setScalar(who === 'micha' ? 0.4 : 0.75); if (o.material.name.startsWith('skin')) { const m = o.material; m.roughness = 0.62; m.envMapIntensity = 0.2; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.24; const nt = tl.load(base + 'face_' + who + '_n.png'); nt.flipY = false; m.normalMap = nt; m.normalScale.set(0.45, 0.45); } } });
+      g.traverse(o => { if (o.isMesh) { o.material.envMapIntensity = 0.5; if (o.material.name === 'Material_0') o.material.color.setScalar(who === 'micha' ? 0.4 : 0.75); if (o.material.name.startsWith('skin')) { const m = o.material; m.roughness = 0.62; m.envMapIntensity = 0.2; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.24; const nt = tl.load(base + 'face_' + who + '_n.png'); nt.flipY = false; m.normalMap = nt; m.normalScale.set(0.18, 0.18); } } });
       scene.add(grp);
       let head = null; g.traverse(o => { if (o.name === 'head') head = o; });
       P.bouncers[who] = { grp, side, head, x0: 0, out: 0, tw: Math.random() * 6 };
